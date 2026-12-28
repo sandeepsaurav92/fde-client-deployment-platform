@@ -1,0 +1,19 @@
+id,name,email,phone,city,country,status,amount,order_date
+CUST-1001,"  aARAV   sharma ",Aarav.Sharma@EXAMPLE.com,+91-9810000001,bengaluru,India,ACTIVE,"$1,200.50",15/01/2026
+CUST-1002,Priya Nair,priya.nair@example.com,+91-9810000002,Kochi,India,active,950 USD,2026-01-18
+CUST-1003,James Carter,james.carter@example.com,+1-512-555-0103,Austin,USA,Active,"$2,340",01/20/2026
+CUST-1004,Emily Nguyen,emily.nguyen@example.com,+1-206-555-0104,Seattle,United States,trial,1200,2026-01-22
+CUST-1001-DUP,aarav sharma,aarav.sharma@example.com,+91-9810000001,Bengaluru,India,active,"$1,200.50",2026-01-15
+CUST-1005,Sofia Rossi,sofia.rossi@example.com,+39-02-555-0105,Milan,Italy,pending,€980,25-Jan-2026
+CUST-1006,Hans Mueller,hans.mueller@example.com,+49-30-555-0106,Berlin,Deutschland,active,€1,450,2026-01-27
+CUST-1007,Meera Joshi,,+91-9810000007,Nagpur,India,active,$640,2026-02-11
+CUST-1008,Fatima Noor,fatima-at-example.com,+974-555-0108,Doha,Qatar,active,"AED 2,400",2026-03-01
+CUST-1009,Hana Kim,hana.kim@example.com,+82-2-555-0109,Seoul,South Korea,active,$980,2026-13-45
+CUST-1010,Mega Corp Buyer,buyer@megacorp.example.com,+1-212-555-0110,New York,USA,active,"$9,999,999",2026-04-01
+CUST-1011,Rupee Client,rupee.client@example.in,+91-9810000011,Indore,India,active,"₹85,000",2026-04-06
+CUST-1012,Zoe Laurent,zoe.laurent@example.com,+33-4-555-0112,Nice,France,VIP-GOLD,"€2,050",2026-05-02
+,No Id Person,no.id@example.com,+47-555-0113,Oslo,Norway,active,$515,2026-05-04
+CUST-1014,,nameless.person@example.com,+351-555-0114,Porto,Portugal,active,€610,2026-05-06
+,,, ,,,,,
+CUST-1016,Emma Wilson,emma.wilson@example.com,+44-20-555-0116,London,UK,completed,£760.25,2026-05-09
+CUST-1017,Refund Case,refund@example.com,+44-113-555-0117,Leeds,UK,cancelled,(450),2026-04-03

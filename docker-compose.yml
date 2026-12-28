@@ -1,0 +1,20 @@
+services:
+  api:
+    build: .
+    ports: ["8080:8080"]
+    environment:
+      ASPNETCORE_HTTP_PORTS: "8080"
+      # Override in any real deployment; the default is a dev-only key.
+      Jwt__Key: "${JWT_KEY:-dev-only-change-me-in-production-32chars!}"
+      # Fill these to enable Azure OpenAI answers. Leave empty to run with
+      # the local TF-IDF + extractive fallback (no keys needed).
+      AzureOpenAI__Endpoint: "${AZURE_OPENAI_ENDPOINT:-}"
+      AzureOpenAI__ApiKey: "${AZURE_OPENAI_API_KEY:-}"
+      AzureOpenAI__ChatDeployment: "gpt-4o-mini"
+      AzureOpenAI__EmbeddingDeployment: "text-embedding-3-small"
+  # The frontend is developed in frontend/ and can be added here as its own
+  # service once it lands, e.g.:
+  # frontend:
+  #   build: ./frontend
+  #   ports: ["5173:80"]
+  #   depends_on: [api]
