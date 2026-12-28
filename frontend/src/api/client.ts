@@ -122,10 +122,36 @@ function normalizeRun(r: Record<string, unknown>, i: number): PipelineRun {
   };
 }
 
-const upload = (path: string, file: File): Promise<IngestResult> => {
+// API ingest responses are nested: { dataset: {...}, run: {...} }.
+// Flatten to the flat IngestResult shape the Ingestion page renders,
+// with fallbacks so a flat response still works.
+function normalizeIngestResult(raw: unknown): IngestResult {
+  const root = (raw ?? {}) as Record<string, unknown>;
+  const dataset = (root.dataset ?? {}) as Record<string, unknown>;
+  const run = (root.run ?? {}) as Record<string, unknown>;
+  const num = (...vals: unknown[]): number | undefined => {
+    for (const v of vals) {
+      const n = Number(v);
+      if (v != null && Number.isFinite(n)) return n;
+    }
+    return undefined;
+  };
+  return {
+    datasetName: (run.datasetName ?? dataset.name ?? root.datasetName ?? root.name) as string | undefined,
+    name: (dataset.name ?? root.name) as string | undefined,
+    status: (run.status ?? dataset.status ?? root.status) as string | undefined,
+    message: root.message as string | undefined,
+    recordsIn: num(run.recordsIn, dataset.recordsIn, root.recordsIn, root.recordCount),
+    recordsOut: num(run.recordsOut, dataset.recordsCleaned, root.recordsOut),
+    recordsRejected: num(run.recordsRejected, dataset.recordsRejected, root.recordsRejected),
+    qualityScore: num(run.qualityScore, dataset.qualityScore, root.qualityScore),
+  };
+}
+
+const upload = async (path: string, file: File): Promise<IngestResult> => {
   const form = new FormData();
   form.append('file', file);
-  return req(path, { method: 'POST', body: form });
+  return normalizeIngestResult(await req(path, { method: 'POST', body: form }));
 };
 
 export const api = {
@@ -137,8 +163,8 @@ export const api = {
   health: (): Promise<Health> => req('/health'),
   connectors: async (): Promise<Connector[]> =>
     asArray<Connector>(await req('/api/connectors'), 'connectors'),
-  ingestSample: (): Promise<IngestResult> =>
-    req('/api/ingest/sample', { method: 'POST' }),
+  ingestSample: async (): Promise<IngestResult> =>
+    normalizeIngestResult(await req('/api/ingest/sample', { method: 'POST' })),
   ingestCsv: (file: File) => upload('/api/ingest/csv', file),
   ingestJson: (file: File) => upload('/api/ingest/json', file),
   datasets: async (): Promise<Dataset[]> =>
@@ -177,7 +203,18 @@ export const api = {
   runs: async (): Promise<PipelineRun[]> =>
     asArray<Record<string, unknown>>(await req('/api/runs'), 'runs')
       .map((r, i) => normalizeRun(r ?? {}, i)),
-  metrics: (): Promise<Metrics> => req('/api/metrics'),
+  metrics: async (): Promise<Metrics> => {
+    // API returns `requests`/`requestsCount`, not `totalRequests`.
+    const m = await req<Partial<Metrics> & Record<string, unknown>>('/api/metrics');
+    return {
+      uptimeSeconds: m.uptimeSeconds ?? 0,
+      totalRequests: Number(m.totalRequests ?? m.requests ?? m.requestsCount ?? 0),
+      avgLatencyMs: m.avgLatencyMs ?? 0,
+      datasets: m.datasets ?? 0,
+      recordsProcessed: m.recordsProcessed ?? 0,
+      errors: m.errors ?? 0,
+    };
+  },
   ask: async (question: string): Promise<AssistantAnswer> => {
     const a = await req<Partial<AssistantAnswer>>('/api/assistant/ask', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
