@@ -150,14 +150,28 @@ export const api = {
       .map((r, i) => normalizeRecord(r ?? {}, i));
   },
   quality: async (): Promise<Quality> => {
-    const q = await req<Partial<Quality>>('/api/quality');
+    const q = await req<Partial<Quality> & { trend?: unknown }>('/api/quality');
+    // API trend items are { runId, datasetName, qualityScore, ... };
+    // map them to the chart's { run, score } shape and drop bad points.
+    const rawTrend = Array.isArray(q.trend) ? q.trend : [];
+    const trend = rawTrend
+      .map((t, i) => {
+        const item = (t ?? {}) as Record<string, unknown>;
+        const score = Number(item.qualityScore ?? item.score);
+        const label = item.datasetName ?? item.run ?? item.runId;
+        return {
+          run: label != null && String(label) !== '' ? String(label) : `Run ${i + 1}`,
+          score,
+        };
+      })
+      .filter((p) => Number.isFinite(p.score));
     return {
       totalRecords: q.totalRecords ?? 0,
       completeness: q.completeness ?? 0,
       duplicateRate: q.duplicateRate ?? 0,
       invalidRate: q.invalidRate ?? 0,
       qualityScore: q.qualityScore ?? 0,
-      trend: Array.isArray(q.trend) ? q.trend : [],
+      trend,
     };
   },
   runs: async (): Promise<PipelineRun[]> =>

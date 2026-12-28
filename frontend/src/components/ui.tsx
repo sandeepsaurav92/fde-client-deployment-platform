@@ -90,7 +90,8 @@ export function ScorePill({ score }: { score: number }) {
 }
 
 /** Inline-SVG area/line chart for the quality trend. */
-export function TrendChart({ points }: { points: { run: string | number; score: number }[] }) {
+export function TrendChart({ points: rawPoints }: { points: { run: string | number; score: number }[] }) {
+  const points = (rawPoints ?? []).filter((p) => p && Number.isFinite(Number(p.score)));
   if (points.length === 0) {
     return <EmptyState title="No quality trend yet" hint="Run an ingestion to start building the trend." />;
   }
@@ -133,7 +134,7 @@ export function TrendChart({ points }: { points: { run: string | number; score: 
         <g key={i}>
           <circle cx={x(i)} cy={y(v)} r="4.5" fill="#fff" stroke="#7c3aed" strokeWidth="2.5" />
           <text x={x(i)} y={h - 12} textAnchor="middle" className="chart-label">
-            {String(points[i].run)}
+            {points[i].run != null && String(points[i].run) !== '' ? String(points[i].run) : `Run ${i + 1}`}
           </text>
         </g>
       ))}
