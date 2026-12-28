@@ -74,7 +74,7 @@ export default function QualityPage() {
               {fmtNum(quality.totalRecords)} records checked
             </p>
             {meters.map((m) => {
-              const pct = m.value <= 1 ? m.value * 100 : m.value;
+              const pct = m.value; // API rates are already 0-100 percent
               return (
                 <div className="meter-row" key={m.label}>
                   <div className="meter-head">

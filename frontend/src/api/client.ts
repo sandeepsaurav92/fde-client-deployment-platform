@@ -168,7 +168,16 @@ export const api = {
   ingestCsv: (file: File) => upload('/api/ingest/csv', file),
   ingestJson: (file: File) => upload('/api/ingest/json', file),
   datasets: async (): Promise<Dataset[]> =>
-    asArray<Dataset>(await req('/api/datasets'), 'datasets'),
+    asArray<Record<string, unknown>>(await req('/api/datasets'), 'datasets')
+      .map((d) => ({
+        id: (d.id as string | number) ?? '',
+        name: String(d.name ?? 'Dataset'),
+        source: String(d.source ?? ''),
+        // API sends recordsCleaned/recordsIn, not recordCount.
+        recordCount: Number(d.recordCount ?? d.recordsCleaned ?? d.recordsIn ?? 0),
+        qualityScore: Number(d.qualityScore ?? 0),
+        createdAt: d.createdAt as string | undefined,
+      })),
   records: async (datasetId: string | number, take = 50): Promise<DataRecord[]> => {
     const raw = await req<unknown>(
       `/api/datasets/${encodeURIComponent(String(datasetId))}/records?take=${take}`);
@@ -184,9 +193,11 @@ export const api = {
       .map((t, i) => {
         const item = (t ?? {}) as Record<string, unknown>;
         const score = Number(item.qualityScore ?? item.score);
-        const label = item.datasetName ?? item.run ?? item.runId;
+        const rawLabel = item.datasetName ?? item.run ?? item.runId;
+        const label = rawLabel != null ? String(rawLabel).trim() : '';
         return {
-          run: label != null && String(label) !== '' ? String(label) : `Run ${i + 1}`,
+          run: label !== '' && label !== 'undefined' && label !== 'null'
+            ? label : `Run ${i + 1}`,
           score,
         };
       })

@@ -84,7 +84,7 @@ export function StatusBadge({ status }: { status: string }) {
 }
 
 export function ScorePill({ score }: { score: number }) {
-  const pct = score <= 1 ? score * 100 : score;
+  const pct = score; // API scores are already 0-100
   const kind = pct >= 90 ? 'ok' : pct >= 70 ? 'warn' : 'bad';
   return <span className={`badge badge-${kind}`}>{pct.toFixed(1)}%</span>;
 }
@@ -96,7 +96,7 @@ export function TrendChart({ points: rawPoints }: { points: { run: string | numb
     return <EmptyState title="No quality trend yet" hint="Run an ingestion to start building the trend." />;
   }
   const w = 640, h = 220, padL = 44, padR = 16, padT = 16, padB = 34;
-  const scores = points.map((p) => (p.score <= 1 ? p.score * 100 : p.score));
+  const scores = points.map((p) => Number(p.score)); // API scores are already 0-100
   const min = Math.max(0, Math.floor((Math.min(...scores) - 5) / 5) * 5);
   const max = Math.min(100, Math.ceil((Math.max(...scores) + 5) / 5) * 5);
   const span = Math.max(1, max - min);
@@ -133,9 +133,15 @@ export function TrendChart({ points: rawPoints }: { points: { run: string | numb
       {scores.map((v, i) => (
         <g key={i}>
           <circle cx={x(i)} cy={y(v)} r="4.5" fill="#fff" stroke="#7c3aed" strokeWidth="2.5" />
-          <text x={x(i)} y={h - 12} textAnchor="middle" className="chart-label">
-            {points[i].run != null && String(points[i].run) !== '' ? String(points[i].run) : `Run ${i + 1}`}
-          </text>
+          {(points.length <= 5 || i === 0 || i === points.length - 1) && (
+            <text x={x(i)} y={h - 12} textAnchor="middle" className="chart-label">
+              {(() => {
+                const label = points[i].run != null ? String(points[i].run).trim() : '';
+                return label !== '' && label !== 'undefined' && label !== 'null'
+                  ? label : `Run ${i + 1}`;
+              })()}
+            </text>
+          )}
         </g>
       ))}
     </svg>
@@ -144,7 +150,7 @@ export function TrendChart({ points: rawPoints }: { points: { run: string | numb
 
 /** Inline-SVG donut for a 0-100 score. */
 export function ScoreDonut({ score, label }: { score: number; label: string }) {
-  const pct = Math.max(0, Math.min(100, score <= 1 ? score * 100 : score));
+  const pct = Math.max(0, Math.min(100, score)); // API scores are already 0-100
   const r = 52, c = 2 * Math.PI * r;
   return (
     <div className="donut-wrap">
@@ -170,9 +176,11 @@ export function ScoreDonut({ score, label }: { score: number; label: string }) {
 export const fmtNum = (n?: number | null) =>
   n == null || Number.isNaN(n) ? '—' : n.toLocaleString('en-US');
 
+// API rates/scores are already on a 0-100 percent scale (e.g. invalidRate
+// 0.3 means 0.3%, not 30%), so never rescale small values.
 export const fmtPct = (n?: number | null) => {
   if (n == null || Number.isNaN(n)) return '—';
-  return `${(n <= 1 ? n * 100 : n).toFixed(1)}%`;
+  return `${n.toFixed(1)}%`;
 };
 
 export const fmtDate = (iso?: string | null) => {
